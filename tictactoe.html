@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #111;
+      margin-bottom: 1rem;
+      letter-spacing: 2px;
+    }
+
+    #status {
+      font-size: 1.2rem;
+      color: #333;
+      margin-bottom: 1.5rem;
+      height: 1.5rem;
+    }
+
+    #board-wrapper {
+      position: relative;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      grid-template-rows: repeat(3, 120px);
+    }
+
+    #win-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 360px;
+      height: 360px;
+      pointer-events: none;
+    }
+
+    #win-line line {
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 500;
+      stroke-dashoffset: 500;
+      animation: draw-line 0.4s ease forwards;
+    }
+
+    @keyframes draw-line {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .cell {
+      width: 120px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 3px solid black;
+      font-size: 3.5rem;
+      font-weight: bold;
+      user-select: none;
+      transition: background 0.15s;
+    }
+
+    /* Remove outer borders to form a clean grid */
+    .cell:nth-child(1), .cell:nth-child(2), .cell:nth-child(3) { border-top: none; }
+    .cell:nth-child(7), .cell:nth-child(8), .cell:nth-child(9) { border-bottom: none; }
+    .cell:nth-child(1), .cell:nth-child(4), .cell:nth-child(7) { border-left: none; }
+    .cell:nth-child(3), .cell:nth-child(6), .cell:nth-child(9) { border-right: none; }
+
+    .cell:hover:not(.taken) { background: #f5f5f5; }
+
+    .cell.x { color: #e53935; }
+    .cell.o { color: #43a047; }
+
+    .cell.win { background: #f0f0f0; }
+
+    #restart {
+      margin-top: 2rem;
+      padding: 0.6rem 2rem;
+      font-size: 1rem;
+      background: white;
+      color: #111;
+      border: 2px solid black;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    #restart:hover {
+      background: black;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>TIC TAC TOE</h1>
+  <div id="status">X's turn</div>
+  <div id="board-wrapper">
+    <div id="board">
+      <div class="cell" data-index="0"></div>
+      <div class="cell" data-index="1"></div>
+      <div class="cell" data-index="2"></div>
+      <div class="cell" data-index="3"></div>
+      <div class="cell" data-index="4"></div>
+      <div class="cell" data-index="5"></div>
+      <div class="cell" data-index="6"></div>
+      <div class="cell" data-index="7"></div>
+      <div class="cell" data-index="8"></div>
+    </div>
+    <svg id="win-line" viewBox="0 0 360 360"></svg>
+  </div>
+  <button id="restart">Restart</button>
+
+  <script>
+    const cells = document.querySelectorAll('.cell');
+    const status = document.getElementById('status');
+    const restartBtn = document.getElementById('restart');
+    const winLineSvg = document.getElementById('win-line');
+
+    // Center coordinates for each cell index in the 360x360 SVG
+    const cellCenters = [
+      [60,60],[180,60],[300,60],
+      [60,180],[180,180],[300,180],
+      [60,300],[180,300],[300,300]
+    ];
+
+    function drawWinLine(winLine, color) {
+      const [a, , c] = winLine;
+      const [x1, y1] = cellCenters[a];
+      const [x2, y2] = cellCenters[c];
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', y2);
+      line.setAttribute('stroke', color);
+      winLineSvg.appendChild(line);
+    }
+
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8], // rows
+      [0,3,6],[1,4,7],[2,5,8], // cols
+      [0,4,8],[2,4,6]          // diagonals
+    ];
+
+    let board = Array(9).fill(null);
+    let current = 'X';
+    let gameOver = false;
+
+    function checkWinner() {
+      for (const [a, b, c] of WINS) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return [a, b, c];
+        }
+      }
+      return null;
+    }
+
+    function handleClick(e) {
+      const idx = +e.target.dataset.index;
+      if (gameOver || board[idx]) return;
+
+      board[idx] = current;
+      const cell = cells[idx];
+      cell.textContent = current;
+      cell.classList.add(current.toLowerCase(), 'taken');
+
+      const winLine = checkWinner();
+      if (winLine) {
+        winLine.forEach(i => cells[i].classList.add('win'));
+        const color = current === 'X' ? '#e53935' : '#43a047';
+        drawWinLine(winLine, color);
+        status.innerHTML = `<span style="color:${color};font-weight:bold">${current}</span> wins!`;
+        gameOver = true;
+        return;
+      }
+
+      if (board.every(Boolean)) {
+        status.textContent = "It's a draw!";
+        gameOver = true;
+        return;
+      }
+
+      current = current === 'X' ? 'O' : 'X';
+      const nextColor = current === 'X' ? '#e53935' : '#43a047';
+      status.innerHTML = `<span style="color:${nextColor};font-weight:bold">${current}</span>'s turn`;
+    }
+
+    function restart() {
+      board = Array(9).fill(null);
+      current = 'X';
+      gameOver = false;
+      cells.forEach(c => {
+        c.textContent = '';
+        c.className = 'cell';
+      });
+      winLineSvg.innerHTML = '';
+      status.innerHTML = `<span style="color:#e53935;font-weight:bold">X</span>'s turn`;
+    }
+
+    cells.forEach(c => c.addEventListener('click', handleClick));
+    restartBtn.addEventListener('click', restart);
+
+    // Init status color
+    status.innerHTML = `<span style="color:#e53935;font-weight:bold">X</span>'s turn`;
+  </script>
+</body>
+</html>
